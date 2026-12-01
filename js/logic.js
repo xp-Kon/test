@@ -176,6 +176,20 @@
 
   function bankQuestions(bank) { return bank && bank.questions ? bank.questions : []; }
 
+  function ensureQuestionIds(banks) {
+    var maxId = 0;
+    banks.forEach(function (b) {
+      bankQuestions(b).forEach(function (q) {
+        if (Number.isInteger(q.id) && q.id > maxId) maxId = q.id;
+      });
+    });
+    banks.forEach(function (b) {
+      bankQuestions(b).forEach(function (q) {
+        if (!Number.isInteger(q.id)) q.id = ++maxId;
+      });
+    });
+  }
+
   function findQuestion(banks, qid) {
     for (var i = 0; i < banks.length; i++) {
       var qs = bankQuestions(banks[i]);
@@ -657,7 +671,7 @@
     emptyState: emptyState, loadState: loadState, saveState: saveState,
     recordAnswer: recordAnswer, selfGrade: selfGrade, toggleFav: toggleFav,
     resolveWrong: resolveWrong, activeWrongIds: activeWrongIds,
-    allBanks: allBanks, bankQuestions: bankQuestions, findQuestion: findQuestion,
+    allBanks: allBanks, bankQuestions: bankQuestions, ensureQuestionIds: ensureQuestionIds, findQuestion: findQuestion,
     bankIndex: bankIndex, bankStats: bankStats,
     overview: overview, dailyActivity: dailyActivity, accuracyByBank: accuracyByBank,
     typeDistribution: typeDistribution, streakDays: streakDays,

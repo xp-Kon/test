@@ -425,6 +425,7 @@
       banks: banks(), state: App.state, bankId: bankId,
       scope: scope, order: order, types: types, limit: 0
     });
+    L.ensureQuestionIds([sess.bank || { questions: sess.questions }]);
     if (!sess.questions.length) { toast('该范围内没有题目，换个筛选条件试试'); return; }
     App.lastBankId = bankId; App.lastMode = modeKey; App.lastScope = scope;
     clearSession();
@@ -475,7 +476,7 @@
     html += '<div class="stack">' +
       '<div class="card"><div class="card-title">答题卡</div><div class="nav-grid" id="nav-grid">';
     P.questions.forEach(function (qq, i) {
-      var g = P.graded[qq.id];
+      var g = qq.id !== undefined ? P.graded[qq.id] : undefined;
       var cls = 'cell' + (i === P.idx ? ' cur' : '') + (g ? (g.ok === null ? '' : (g.ok ? ' ok' : ' bad')) : '');
       html += '<button class="' + cls + '" data-act="jump" data-idx="' + i + '">' + (i + 1) + '</button>';
     });
@@ -1370,7 +1371,7 @@
         App.lastMode = el.dataset.key;
         document.querySelectorAll('#p-mode .mode-card').forEach(function (c) { c.classList.toggle('on', c === el); });
         return;
-      case 'bank-practice': startPractice({ bankId: Number(el.dataset.id), mode: 'normal', scope: 'all' }); route('practice'); render(); return;
+      case 'bank-practice': L.ensureQuestionIds(banks()); startPractice({ bankId: Number(el.dataset.id), mode: 'normal', scope: 'all' }); route('practice'); render(); return;
       case 'bank-exam': startExam({ bankId: Number(el.dataset.id) }); route('exam'); return;
       case 'bank-rename': renameBank(Number(el.dataset.id)); return;
       case 'bank-del': deleteBank(Number(el.dataset.id)); return;
