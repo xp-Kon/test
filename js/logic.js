@@ -33,6 +33,8 @@
     if (!q) return [];
     if (q.qtype === JUDGE) {
       var a = String(q.answer || '').trim();
+      if (/^(A|T|TRUE|Y|YES|RIGHT)$/i.test(a)) return ['A'];
+      if (/^(B|F|FALSE|N|NO|WRONG)$/i.test(a)) return ['B'];
       if (a === '对') return ['A'];
       if (a === '错') return ['B'];
       return [];

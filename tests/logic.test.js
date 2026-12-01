@@ -28,6 +28,8 @@ ok(L.gradeAnswer(qMulti, ['A', 'B', 'C']) === true, '多选数组入参');
 ok(L.gradeAnswer(qJudgeT, 'A') === true, '判断题 对->A');
 ok(L.gradeAnswer(qJudgeF, 'B') === true, '判断题 错->B');
 ok(L.gradeAnswer(qJudgeT, 'B') === false, '判断题 选反');
+ok(L.gradeAnswer({ id: 9, qtype: 'judge', options: ['对', '错'], answer: 'T' }, 'A') === true, '判断题 T->A');
+ok(L.gradeAnswer({ id: 10, qtype: 'judge', options: ['对', '错'], answer: 'F' }, 'B') === true, '判断题 F->B');
 ok(L.gradeAnswer(qFill, '随便') === null, '主观题返回 null');
 eq(L.normalizeSelection(' b,a ,c '), 'ABC', '规范化去空格逗号并排序');
 eq(L.normalizeSelection(''), '', '空作答');
@@ -134,12 +136,13 @@ const dataPath = path.join(__dirname, '..', 'data', 'banks.json');
 ok(fs.existsSync(dataPath), '数据文件存在');
 if (fs.existsSync(dataPath)) {
   const payload = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
-  eq(payload.banks.length, 4, '数据-题库数 4');
+  eq(payload.banks.length, 5, '数据-题库数 5');
   const total = payload.banks.reduce((a, b) => a + b.questions.length, 0);
-  eq(total, 1239, '数据-总题数 1239');
+  eq(total, 1337, '数据-总题数 1337');
   const ids = new Set();
   let badOpt = 0, badJudge = 0, empty = 0, dupId = 0;
   payload.banks.forEach(b => b.questions.forEach(q => {
+    if (!Number.isInteger(q.id)) empty++;
     if (ids.has(q.id)) dupId++; else ids.add(q.id);
     if (!q.stem || !String(q.answer || '').trim()) empty++;
     if (q.qtype === 'judge' && (q.options.join('') !== '对错')) badJudge++;
@@ -154,10 +157,10 @@ if (fs.existsSync(dataPath)) {
   eq(badOpt, 0, '数据-选择答案不越界');
   const byType = {};
   payload.banks.forEach(b => b.questions.forEach(q => { byType[q.qtype] = (byType[q.qtype] || 0) + 1; }));
-  eq(byType.single, 647, '数据-单选 647');
+  eq(byType.single, 712, '数据-单选 712');
   eq(byType.multiple, 43, '数据-多选 43');
-  eq(byType.judge, 319, '数据-判断 319');
-  eq(byType.fill, 230, '数据-填空/简答 230');
+  eq(byType.judge, 339, '数据-判断 339');
+  eq(byType.fill, 243, '数据-填空/简答 243');
 }
 
 
