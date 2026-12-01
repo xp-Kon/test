@@ -27,7 +27,7 @@ async function waitFor(fn, ms = 3000, step = 40) {
 /* jsdom 31 不再导出 ResourceLoader：把外链脚本内联进 HTML 再执行 */
 function inlineHtml() {
   let out = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
-  out = out.replace(/<script src="([^"]+)"><\/script>/g, (_m, src) => {
+  out = out.replace(/<script src="([^"]+?)\?[^"]*"><\/script>/g, (_m, src) => {
     const file = path.join(SITE, src.replace(/^\.\//, ''));
     return '<script>' + fs.readFileSync(file, 'utf8') + '</script>';
   });
