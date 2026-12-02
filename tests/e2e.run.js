@@ -79,6 +79,7 @@ const INLINE_HTML = inlineHtml();
   ok(booted, '首页渲染出 5 个统计卡');
   const statValues = $$('.stat .v').map(e => e.textContent.trim());
   ok(statValues.includes('1384'), '首页题目总数显示 1384', statValues.join('/'));
+  ok(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(text('#build-time')), '代码更新时间动态显示', text('#build-time'));
   ok(text('#nav-banks') === '5', '侧栏题库数为 5', text('#nav-banks'));
   ok($$('.bank-card').length === 5, '首页 5 个题库卡片');
 

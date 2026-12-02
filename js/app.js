@@ -40,6 +40,18 @@
     function p(n) { return n < 10 ? '0' + n : '' + n; }
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
+  function syncBuildTime(generatedAt) {
+    var el = document.getElementById('build-time');
+    if (!el) return;
+    var times = [];
+    var docTs = Date.parse(document.lastModified);
+    var dataTs = Date.parse(String(generatedAt || '').replace(' ', 'T'));
+    if (isFinite(docTs)) times.push(docTs);
+    if (isFinite(dataTs)) times.push(dataTs);
+    var ts = times.length ? Math.max.apply(null, times) : Date.now();
+    el.textContent = fmtDate(ts);
+    el.setAttribute('datetime', new Date(ts).toISOString());
+  }
   function toast(msg) {
     var el = document.createElement('div');
     el.className = 'toast';
@@ -1623,6 +1635,7 @@
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (json) {
         App.data = json && json.banks ? json : { banks: [] };
+        syncBuildTime(json && json.generated_at);
         route('home');
         var seq = 1;
         banks().forEach(function (b) { (b.questions || []).forEach(function (q) { if (q.id >= seq) seq = q.id + 1; }); });
