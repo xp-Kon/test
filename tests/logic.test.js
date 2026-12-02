@@ -138,7 +138,7 @@ if (fs.existsSync(dataPath)) {
   const payload = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
   eq(payload.banks.length, 5, '数据-题库数 5');
   const total = payload.banks.reduce((a, b) => a + b.questions.length, 0);
-  eq(total, 1337, '数据-总题数 1337');
+  eq(total, 1384, '数据-总题数 1384');
   const ids = new Set();
   let badOpt = 0, badJudge = 0, empty = 0, dupId = 0;
   payload.banks.forEach(b => b.questions.forEach(q => {
@@ -157,10 +157,20 @@ if (fs.existsSync(dataPath)) {
   eq(badOpt, 0, '数据-选择答案不越界');
   const byType = {};
   payload.banks.forEach(b => b.questions.forEach(q => { byType[q.qtype] = (byType[q.qtype] || 0) + 1; }));
-  eq(byType.single, 712, '数据-单选 712');
+  eq(byType.single, 742, '数据-单选 742');
   eq(byType.multiple, 43, '数据-多选 43');
-  eq(byType.judge, 339, '数据-判断 339');
-  eq(byType.fill, 243, '数据-填空/简答 243');
+  eq(byType.judge, 354, '数据-判断 354');
+  eq(byType.fill, 245, '数据-填空/简答 245');
+
+  const stageTest = payload.banks.find(b => b.name === '机器学习阶段测试');
+  ok(stageTest && stageTest.questions.length === 145, '数据-机器学习阶段测试 145 题');
+  if (stageTest) {
+    const stageTypes = {};
+    stageTest.questions.forEach(q => { stageTypes[q.qtype] = (stageTypes[q.qtype] || 0) + 1; });
+    eq(stageTypes.single, 95, '机器学习阶段测试-单选 95');
+    eq(stageTypes.judge, 35, '机器学习阶段测试-判断 35');
+    eq(stageTypes.fill, 15, '机器学习阶段测试-填空/简答 15');
+  }
 }
 
 

@@ -78,7 +78,7 @@ const INLINE_HTML = inlineHtml();
   const booted = await waitFor(() => $$('.stat').length === 5, 5000);
   ok(booted, '首页渲染出 5 个统计卡');
   const statValues = $$('.stat .v').map(e => e.textContent.trim());
-  ok(statValues.includes('1337'), '首页题目总数显示 1337', statValues.join('/'));
+  ok(statValues.includes('1384'), '首页题目总数显示 1384', statValues.join('/'));
   ok(text('#nav-banks') === '5', '侧栏题库数为 5', text('#nav-banks'));
   ok($$('.bank-card').length === 5, '首页 5 个题库卡片');
 
@@ -291,7 +291,7 @@ const INLINE_HTML = inlineHtml();
   await waitFor(() => $('.chart'), 2000);
   ok($$('.chart .bar-wrap').length === 14, '统计页近 14 天柱状图', $$('.chart .bar-wrap').length);
   const statTxt = $$('.stat .v').map(e => e.textContent.trim());
-  ok(statTxt.includes('1337'), '统计页题目总数 1337', statTxt.join('/'));
+  ok(statTxt.includes('1384'), '统计页题目总数 1384', statTxt.join('/'));
   ok($$('.dist-row').length === 4, '题型分布 4 行');
   ok($$('.mob-list .mob-card').length >= 1, '统计页按题库有移动卡片', $$('.mob-list .mob-card').length);
   ok($$('.desk-only table.data').length >= 1, '统计页保留桌面表格');

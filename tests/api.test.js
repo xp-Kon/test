@@ -44,7 +44,7 @@ const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'bank
 const stats = L.bankStats(data.banks, L.emptyState());
 ok(stats.length === 5, 'bankStats 覆盖 5 个题库', 'got ' + stats.length);
 const total = stats.reduce((a, b) => a + b.count, 0);
-ok(total === 1337, 'bankStats 题目合计 1337', 'got ' + total);
+ok(total === 1384, 'bankStats 题目合计 1384', 'got ' + total);
 ok(stats.every(s => s.attempts === 0 && s.accuracy === 0), '未练习时统计为零');
 
 const sess = L.buildSession({ banks: data.banks, state: L.emptyState(), bankId: data.banks[0].id, scope: 'all', order: 'normal' });
