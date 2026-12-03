@@ -35,7 +35,7 @@ ok(unhandled.length === 0, '所有 data-act 都有事件处理', 'unhandled=' + 
 });
 
 // 首页导航与 logic 类型表一致
-['single', 'multiple', 'judge', 'fill'].forEach(t => {
+['single', 'multiple', 'judge', 'fill', 'short'].forEach(t => {
   ok(!!L.TYPE_NAMES[t], 'type name 完整 ' + t);
   ok(Array.isArray(L.TYPE_COLORS[t]), 'type color 完整 ' + t);
 });

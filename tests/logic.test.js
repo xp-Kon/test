@@ -18,7 +18,8 @@ const qSingle = { id: 1, qtype: 'single', stem: 's', options: ['a', 'b', 'c'], a
 const qMulti = { id: 2, qtype: 'multiple', stem: 'm', options: ['a', 'b', 'c', 'd'], answer: 'ABC' };
 const qJudgeT = { id: 3, qtype: 'judge', stem: 'j', options: ['对', '错'], answer: '对' };
 const qJudgeF = { id: 4, qtype: 'judge', stem: 'j', options: ['对', '错'], answer: '错' };
-const qFill = { id: 5, qtype: 'fill', stem: 'f', options: [], answer: '局部特征点' };
+const qFill = { id: 5, qtype: 'fill', stem: '请简述特征匹配的基本思路。', options: [], answer: '提取特征点；建立对应关系' };
+const qBlank = { id: 6, qtype: 'fill', stem: '特征匹配需要提取图像中的____。', options: [], answer: '局部特征点' };
 
 ok(L.gradeAnswer(qSingle, 'B') === true, '单选正确');
 ok(L.gradeAnswer(qSingle, 'A') === false, '单选错误');
@@ -31,6 +32,10 @@ ok(L.gradeAnswer(qJudgeT, 'B') === false, '判断题 选反');
 ok(L.gradeAnswer({ id: 9, qtype: 'judge', options: ['对', '错'], answer: 'T' }, 'A') === true, '判断题 T->A');
 ok(L.gradeAnswer({ id: 10, qtype: 'judge', options: ['对', '错'], answer: 'F' }, 'B') === true, '判断题 F->B');
 ok(L.gradeAnswer(qFill, '随便') === null, '主观题返回 null');
+ok(L.isShortAnswer(qFill) && !L.isFillBlank(qFill), '简答题识别');
+ok(L.isFillBlank(qBlank) && !L.isShortAnswer(qBlank), '填空题识别');
+eq(L.typeKey(qFill), 'short', '简答题使用独立题型键');
+eq(L.typeKey(qBlank), 'fill', '填空题使用 fill 题型键');
 eq(L.normalizeSelection(' b,a ,c '), 'ABC', '规范化去空格逗号并排序');
 eq(L.normalizeSelection(''), '', '空作答');
 ok(L.accuracy(0, 0) === 0, '除零保护');
@@ -97,6 +102,11 @@ const sessWrong = L.buildSession({ banks: data.banks, state: s3, bankId: 1, scop
 eq(sessWrong.questions.length, 0, '组卷-错题范围（已消灭）');
 const sessFav = L.buildSession({ banks: data.banks, state: s3, bankId: 2, scope: 'fav', order: 'normal' });
 eq(sessFav.questions.length, 0, '组卷-收藏范围为空');
+const virtualBanks = [{ id: 99, name: '主观题', questions: [qFill, qBlank] }];
+eq(L.buildSession({ banks: virtualBanks, state: s3, bankId: 99, scope: 'all', types: ['short'], order: 'normal' }).questions.map(q => q.id),
+   [5], '组卷-仅简答题');
+eq(L.buildSession({ banks: virtualBanks, state: s3, bankId: 99, scope: 'all', types: ['fill'], order: 'normal' }).questions.map(q => q.id),
+   [6], '组卷-仅填空题');
 const shuffled = L.shuffle(allQ);
 eq(shuffled.length, allQ.length, '洗牌不丢题');
 ok(shuffled.map(q => q.id).sort().join() === allQ.map(q => q.id).sort().join(), '洗牌集合一致');
@@ -121,6 +131,13 @@ eq(parsed[2].options, ['对', '错'], '导入-判断题选项固定');
 eq(parsed[3].qtype, 'fill', '导入-填空');
 eq(parsed[3].options, [], '导入-填空无选项');
 ok(parsed.every(q => q.id >= 100), '导入-id 连续');
+const shortRows = [
+  ['题型', '题干', '答案'],
+  ['简答题', '请简述 KNN 的特点。', '惰性学习；无需显式训练']
+];
+const shortParsed = L.questionsFromRows(shortRows, 300, []);
+eq(shortParsed[0].qtype, 'fill', '导入-简答题底层仍为 fill');
+eq(shortParsed[0].fill_kind, 'short', '导入-保留简答题标记');
 
 const csv = '题型,题干,选项A,选项B,答案,解析\n单选题,CSV题,甲,乙,B,ok\n';
 const rows2 = L.parseDelimited(csv);

@@ -88,6 +88,10 @@ const INLINE_HTML = inlineHtml();
   await waitFor(() => $('#p-bank'), 2000);
   ok(!!$('#p-bank'), '练习启动器出现');
   ok($$('#p-mode .mode-card').length === 3, '三种练习方式');
+  const practiceTypeLabels = $$('#p-types label').map(el => el.textContent.trim());
+  ok(practiceTypeLabels.length === 5, '练习题型筛选拆为 5 类', practiceTypeLabels.join('/'));
+  ok(practiceTypeLabels.includes('填空题') && practiceTypeLabels.includes('简答题'),
+     '填空题与简答题为独立栏目', practiceTypeLabels.join('/'));
   click('[data-act="start-practice"]');
   ok(await waitFor(() => $('.q-card'), 3000), '练习会话渲染出题目卡');
   ok(/1 \/ \d+/.test(text('.page-head .num-chip')), '初始为第 1 题', text('.page-head .num-chip'));
@@ -293,7 +297,7 @@ const INLINE_HTML = inlineHtml();
   ok($$('.chart .bar-wrap').length === 14, '统计页近 14 天柱状图', $$('.chart .bar-wrap').length);
   const statTxt = $$('.stat .v').map(e => e.textContent.trim());
   ok(statTxt.includes('1384'), '统计页题目总数 1384', statTxt.join('/'));
-  ok($$('.dist-row').length === 4, '题型分布 4 行');
+  ok($$('.dist-row').length === 5, '题型分布 5 行');
   ok($$('.mob-list .mob-card').length >= 1, '统计页按题库有移动卡片', $$('.mob-list .mob-card').length);
   ok($$('.desk-only table.data').length >= 1, '统计页保留桌面表格');
   const persisted = JSON.parse(window.localStorage.getItem('quizmaster.web.v1') || '{}');
@@ -303,6 +307,10 @@ const INLINE_HTML = inlineHtml();
   /* ---------- 9c. 看题（带答案）· 单题滑动 ---------- */
   click('[data-nav="browse"]');
   ok(await waitFor(() => $('#b-swipe'), 3000), '看题页渲染单题滑动容器');
+  const browseTypeLabels = $$('[data-act="browse-type"]').map(el => el.textContent.trim());
+  ok(browseTypeLabels.length === 5, '看题题型筛选拆为 5 类', browseTypeLabels.join('/'));
+  ok(browseTypeLabels.some(t => /^填空 /.test(t)) && browseTypeLabels.some(t => /^简答 /.test(t)),
+     '看题页填空题与简答题为独立栏目', browseTypeLabels.join('/'));
   ok($$('.b-card').length === 1, '看题页一次只显示一题', $$('.b-card').length);
   const meta0 = text('.swipe-meta .num-chip');
   ok(/第 1 \/ \d+ 题/.test(meta0), '显示题号指示', meta0);
@@ -429,6 +437,28 @@ const INLINE_HTML = inlineHtml();
     await sleep(200);
     const fillRec = window.__quiz.state.records.filter(r => r.qid === pNow.questions[multiBlankIdx].id).pop();
     ok(fillRec && /；/.test(fillRec.sel), '多空作答按「；」拼接入库', fillRec && fillRec.sel);
+  }
+
+  /* ---------- 9d2. 简答题保持整题作答，不拆空 ---------- */
+  const shortIdx = pNow.questions.findIndex(q => window.QuizLogic.isShortAnswer(q));
+  ok(shortIdx >= 0, '题库中存在简答题', shortIdx);
+  if (shortIdx >= 0) {
+    click($$('.nav-grid .cell')[shortIdx]);
+    await sleep(200);
+    const sq = pNow.questions[pNow.idx];
+    ok(text('.q-card .badge') === '简答题', '简答题显示独立题型徽标', text('.q-card .badge'));
+    ok(!!$('#fill-input'), '简答题渲染整题文本框');
+    ok($$('[data-blank]').length === 0, '简答题不渲染分空输入框');
+    $('#fill-input').value = '简答题完整作答内容';
+    $('#fill-input').dispatchEvent(new window.Event('input', { bubbles: true }));
+    click('[data-act="confirm"]');
+    await sleep(220);
+    ok($$('.blank-ref').length === 0, '简答题参考答案不拆空');
+    ok($('.analysis') && text('.analysis').indexOf('参考答案') === 0, '简答题整段展示参考答案', text('.analysis').slice(0, 30));
+    click('[data-act="self-ok"]');
+    await sleep(200);
+    const shortRec = window.__quiz.state.records.filter(r => r.qid === sq.id).pop();
+    ok(shortRec && shortRec.sel === '简答题完整作答内容', '简答题按整段答案入库', shortRec && shortRec.sel);
   }
 
   /* ---------- 9e. 练习进度记忆 ---------- */

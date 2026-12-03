@@ -68,8 +68,9 @@
     return m;
   }
   function typeBadge(q) {
-    var c = L.TYPE_COLORS[q.qtype] || ['#F3F4FA', '#697086'];
-    return '<span class="badge" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(L.TYPE_NAMES[q.qtype] || q.qtype) + '</span>';
+    var key = L.typeKey(q);
+    var c = L.TYPE_COLORS[key] || ['#F3F4FA', '#697086'];
+    return '<span class="badge" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(L.TYPE_NAMES[key] || key) + '</span>';
   }
   function lettersOf(q) {
     var n = q.qtype === 'judge' ? 2 : (q.options || []).length;
@@ -255,7 +256,7 @@
         qs = L.dedupe(qs, warnings);
         var box = document.getElementById('imp-result');
         var types = {};
-        qs.forEach(function (q) { types[q.qtype] = (types[q.qtype] || 0) + 1; });
+        qs.forEach(function (q) { var k = L.typeKey(q); types[k] = (types[k] || 0) + 1; });
         box.innerHTML = '<div class="card" style="box-shadow:none;padding:14px">' +
           '<div><b>识别到 ' + qs.length + ' 道题</b> <span class="muted">' +
           Object.keys(types).map(function (k) { return (L.TYPE_NAMES[k] || k) + ' ' + types[k]; }).join(' · ') + '</span></div>' +
@@ -399,7 +400,8 @@
       scopeRadio('all', '全部题目', scope) + scopeRadio('wrong', '只练错题', scope) + scopeRadio('fav', '只练收藏', scope) +
       '</div></div>' +
       '<div class="field" style="margin-top:16px"><label>题型筛选</label><div class="row" id="p-types">' +
-      typeCheck('single', '单选题') + typeCheck('multiple', '多选题') + typeCheck('judge', '判断题') + typeCheck('fill', '填空/简答') +
+      typeCheck('single', '单选题') + typeCheck('multiple', '多选题') + typeCheck('judge', '判断题') +
+      typeCheck('fill', '填空题') + typeCheck('short', '简答题') +
       '</div></div>' +
       '<div class="row" style="margin-top:20px"><button class="btn primary" data-act="start-practice">开始练习</button>' +
       '<span class="muted">答对自动进入下一题，答错停留看解析 · A–H / 1–8 选择 · Enter 确认或下一题 · ← → 切题</span></div>' +
@@ -547,6 +549,26 @@
     var html = '<div class="stem">' + esc(q.stem) + '</div>';
 
     if (q.qtype === 'fill') {
+      if (L.isShortAnswer(q)) {
+        if (!answered && !back) {
+          html += '<textarea class="fill-input" id="fill-input" placeholder="写下你的答案（可多行）">' + esc(o.fillText || '') + '</textarea>';
+          html += '<div class="row" style="margin-top:12px"><button class="btn primary" data-act="confirm">确认作答</button>' +
+            '<span class="muted">简答题为主观题，提交后自评对错</span></div>';
+        } else {
+          html += '<div class="analysis" style="background:#fff;border-style:dashed"><div class="h">参考答案</div>' + esc(answerText(q)) + '</div>';
+          if (back) {
+            html += analysisBox(q);
+          } else if (graded && graded.ok === null) {
+            html += '<div class="row" style="margin-top:12px"><span class="muted">自评：这道题答对了吗？</span>' +
+              '<button class="btn success" data-act="self-ok">我答对了</button>' +
+              '<button class="btn danger" data-act="self-bad">我答错了</button></div>';
+          } else {
+            html += '<div class="row" style="margin-top:10px"><span class="result-line ' + (graded.ok ? 'ok' : 'bad') + '">' +
+              (graded.ok ? '✓ 已记为答对' : '✗ 已记为答错') + '</span></div>' + analysisBox(q);
+          }
+        }
+        return html;
+      }
       var nBlank = L.blankCount(q.stem);
       var refParts = L.splitFillAnswer(q.answer);
       var multiBlank = nBlank >= 2;
@@ -563,7 +585,7 @@
           html += '<textarea class="fill-input" id="fill-input" placeholder="写下你的答案（可多行）">' + esc(o.fillText || '') + '</textarea>';
         }
         html += '<div class="row" style="margin-top:12px"><button class="btn primary" data-act="confirm">确认作答</button>' +
-          '<span class="muted">' + (multiBlank ? '本题共 ' + nBlank + ' 个空，可逐空填写；提交后与参考答案逐空对照' : '填空/简答为主观题，提交后自评对错') + '</span></div>';
+          '<span class="muted">' + (multiBlank ? '本题共 ' + nBlank + ' 个空，可逐空填写；提交后与参考答案逐空对照' : '填空题为主观题，提交后自评对错') + '</span></div>';
       } else {
         html += blankRefBox(q, graded, refParts, nBlank, multiBlank);
         if (back) {
@@ -674,6 +696,14 @@
     if (P.graded[q.id]) return;
     var draft = draftOf(P, q.id);
     if (q.qtype === 'fill') {
+      if (L.isShortAnswer(q)) {
+        var shortText = (draft.text || '').trim();
+        if (!shortText) { toast('请输入答案后再确认'); return; }
+        P.graded[q.id] = { sel: shortText, ok: null, parts: [shortText] };
+        saveSession();
+        render();
+        return;
+      }
       var nBlank = L.blankCount(q.stem);
       if (nBlank >= 2) {
         var parts = (draft.parts || []).slice(0, nBlank).map(function (t) { return String(t || '').trim(); });
@@ -795,8 +825,9 @@
       '<label style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="etype" value="single" checked>单选题</label>' +
       '<label style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="etype" value="multiple" checked>多选题</label>' +
       '<label style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="etype" value="judge" checked>判断题</label>' +
-      '<label style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="etype" value="fill">填空/简答</label>' +
-      '</div><div class="muted" style="margin-top:6px">填空/简答为主观题，默认不参与机评（勾选后计入“待自评”，不计入得分分母）</div></div>' +
+      '<label style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="etype" value="fill">填空题</label>' +
+      '<label style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="etype" value="short">简答题</label>' +
+      '</div><div class="muted" style="margin-top:6px">填空题、简答题为主观题，默认不参与机评（勾选后计入“待自评”，不计入得分分母）</div></div>' +
       '<div class="row" style="margin-top:20px"><button class="btn primary" data-act="start-exam">开始考试</button>' +
       '<span class="muted">题目从题库随机抽取；得分 = 答对题数 / 可机评题数 × 100</span></div></div>';
     main.innerHTML = html;
@@ -1004,7 +1035,9 @@
     var B = browseState();
     var bank = banks().filter(function (b) { return b.id === B.bankId; })[0];
     var qs = bank ? (bank.questions || []).slice() : [];
-    if (B.types.length) qs = qs.filter(function (q) { return B.types.indexOf(q.qtype) >= 0; });
+    if (B.types.length) qs = qs.filter(function (q) {
+      return B.types.some(function (type) { return L.matchesType(q, type); });
+    });
     if (B.scope === 'wrong') {
       var w = L.activeWrongIds(App.state);
       qs = qs.filter(function (q) { return w.indexOf(String(q.id)) >= 0; });
@@ -1036,10 +1069,11 @@
       '</div><div class="stem">' + esc(q.stem) + '</div>';
 
     if (q.qtype === 'fill') {
+      var shortAnswer = L.isShortAnswer(q);
       var refParts = L.splitFillAnswer(q.answer);
-      var nB = refParts.length;
+      var nB = shortAnswer ? 1 : L.blankCount(q.stem);
       if (B.showAnswer) {
-        if (nB >= 2) {
+        if (!shortAnswer && nB >= 2 && refParts.length >= 2) {
           html += '<div class="analysis" style="background:#fff;border-style:dashed"><div class="h">参考答案 · 共 ' + nB + ' 空</div>';
           for (var i = 0; i < nB; i++) {
             html += '<div class="blank-ref"><span class="blank-no">第 ' + (i + 1) + ' 空</span>' +
@@ -1119,8 +1153,11 @@
     if (B.pos > all.length - 1) B.pos = Math.max(0, all.length - 1);
     if (B.pos < 0) B.pos = 0;
     var cur = all.length ? all[B.pos] : null;
-    var counts = { single: 0, multiple: 0, judge: 0, fill: 0 };
-    all.forEach(function (q) { if (counts[q.qtype] !== undefined) counts[q.qtype] += 1; });
+    var counts = { single: 0, multiple: 0, judge: 0, fill: 0, short: 0 };
+    all.forEach(function (q) {
+      var k = L.typeKey(q);
+      if (counts[k] !== undefined) counts[k] += 1;
+    });
 
     function chip(act, key, label, on) {
       return '<button class="chip-btn' + (on ? ' on' : '') + '" data-act="' + act + '" data-key="' + key + '">' + label + '</button>';
@@ -1145,7 +1182,8 @@
       chip('browse-type', 'single', '单选 ' + counts.single, B.types.indexOf('single') >= 0) +
       chip('browse-type', 'multiple', '多选 ' + counts.multiple, B.types.indexOf('multiple') >= 0) +
       chip('browse-type', 'judge', '判断 ' + counts.judge, B.types.indexOf('judge') >= 0) +
-      chip('browse-type', 'fill', '填空/简答 ' + counts.fill, B.types.indexOf('fill') >= 0) +
+      chip('browse-type', 'fill', '填空 ' + counts.fill, B.types.indexOf('fill') >= 0) +
+      chip('browse-type', 'short', '简答 ' + counts.short, B.types.indexOf('short') >= 0) +
       '<span style="width:8px"></span>' +
       chip('browse-scope', 'all', '全部', B.scope === 'all') +
       chip('browse-scope', 'wrong', '只看错题', B.scope === 'wrong') +

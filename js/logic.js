@@ -9,19 +9,21 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var SINGLE = 'single', MULTIPLE = 'multiple', JUDGE = 'judge', FILL = 'fill';
+  var SINGLE = 'single', MULTIPLE = 'multiple', JUDGE = 'judge', FILL = 'fill', SHORT = 'short';
 
   var TYPE_NAMES = {};
   TYPE_NAMES[SINGLE] = '单选题';
   TYPE_NAMES[MULTIPLE] = '多选题';
   TYPE_NAMES[JUDGE] = '判断题';
-  TYPE_NAMES[FILL] = '填空/简答';
+  TYPE_NAMES[FILL] = '填空题';
+  TYPE_NAMES[SHORT] = '简答题';
 
   var TYPE_COLORS = {};
   TYPE_COLORS[SINGLE] = ['#EEF2FF', '#4F46E5'];
   TYPE_COLORS[MULTIPLE] = ['#FDF4FF', '#A21CAF'];
   TYPE_COLORS[JUDGE] = ['#ECFDF5', '#047857'];
   TYPE_COLORS[FILL] = ['#FFFBEB', '#B45309'];
+  TYPE_COLORS[SHORT] = ['#FFF7ED', '#C2410C'];
 
   var LETTERS = 'ABCDEFGH';
   var STORE_KEY = 'quizmaster.web.v1';
@@ -64,6 +66,33 @@
   }
 
   function isSubjective(q) { return !q || q.qtype === FILL; }
+
+  /**
+   * 题库沿用 fill 存储主观题，展示时再区分填空题和简答题。
+   * 优先使用导入时保留的 fill_kind；旧数据按题干中的真实空位识别。
+   */
+  function isFillBlank(q) {
+    if (!q || q.qtype !== FILL) return false;
+    var kind = String(q.fill_kind || '').toLowerCase();
+    if (kind === 'blank' || kind === 'fill') return true;
+    if (kind === 'short' || kind === 'answer') return false;
+    return /_{2,}|＿{2,}|第\s*\d{1,2}\s*[空处]|[（(]\s{2,}[）)]/.test(String(q.stem || ''));
+  }
+
+  function isShortAnswer(q) {
+    return !!q && q.qtype === FILL && !isFillBlank(q);
+  }
+
+  /** 题目在界面筛选/统计里使用的题型键 */
+  function typeKey(q) {
+    return isShortAnswer(q) ? SHORT : (q && q.qtype);
+  }
+
+  function matchesType(q, type) {
+    if (type === SHORT) return isShortAnswer(q);
+    if (type === FILL) return isFillBlank(q);
+    return !!q && q.qtype === type;
+  }
 
   /** 正确率百分比，分母 0 → 0 */
   function accuracy(correct, total) {
@@ -311,11 +340,14 @@
 
   function typeDistribution(data, state) {
     var banks = allBanks(data, state);
-    var out = { single: 0, multiple: 0, judge: 0, fill: 0 };
+    var out = { single: 0, multiple: 0, judge: 0, fill: 0, short: 0 };
     banks.forEach(function (b) {
-      bankQuestions(b).forEach(function (q) { if (out[q.qtype] !== undefined) out[q.qtype] += 1; });
+      bankQuestions(b).forEach(function (q) {
+        var k = typeKey(q);
+        if (out[k] !== undefined) out[k] += 1;
+      });
     });
-    return [SINGLE, MULTIPLE, JUDGE, FILL].map(function (k) { return { qtype: k, n: out[k] }; });
+    return [SINGLE, MULTIPLE, JUDGE, FILL, SHORT].map(function (k) { return { qtype: k, n: out[k] }; });
   }
 
   function streakDays(state, nowTs) {
@@ -373,7 +405,9 @@
     } else {
       pool = bank ? bankQuestions(bank).slice() : [];
     }
-    if (types) pool = pool.filter(function (q) { return types.indexOf(q.qtype) >= 0; });
+    if (types) pool = pool.filter(function (q) {
+      return types.some(function (type) { return matchesType(q, type); });
+    });
     if (order === 'random') pool = shuffle(pool);
     if (limit > 0) pool = pool.slice(0, limit);
     return { questions: pool, bank: bank };
@@ -419,6 +453,13 @@
     if (t.indexOf('单') >= 0 || t.indexOf('选择') >= 0) return SINGLE;
     if (t.indexOf('判断') >= 0) return JUDGE;
     if (t.indexOf('填空') >= 0 || t.indexOf('简答') >= 0 || t.indexOf('问答') >= 0) return FILL;
+    return null;
+  }
+
+  function fillKindFromLabel(t) {
+    t = String(t || '').trim();
+    if (t.indexOf('简答') >= 0 || t.indexOf('问答') >= 0) return 'short';
+    if (t.indexOf('填空') >= 0) return 'blank';
     return null;
   }
 
@@ -490,7 +531,9 @@
         if (!stem) continue;
         var rawAnswer = cellOf(r, map.answer);
         var analysis = cellOf(r, map.analysis);
-        var qtype = map.type >= 0 ? normType(cellOf(r, map.type)) : null;
+        var rawType = map.type >= 0 ? cellOf(r, map.type) : '';
+        var qtype = normType(rawType);
+        var fillKind = qtype === FILL ? fillKindFromLabel(rawType) : null;
         var texts = [];
         Object.keys(map.opts).map(Number).sort(function (a, b) { return a - b; }).forEach(function (col) {
           if (r[col]) texts.push(r[col]);
@@ -507,7 +550,9 @@
           if (!texts.length) warnings.push('选项列缺失，仅保留题干与答案：' + stem.slice(0, 18));
           out.push({ id: nextId++, qtype: finalType, stem: stem, options: texts, answer: na.answer, analysis: analysis });
         } else if (finalType === FILL) {
-          out.push({ id: nextId++, qtype: FILL, stem: stem, options: [], answer: na.answer, analysis: analysis });
+          var fillQ = { id: nextId++, qtype: FILL, stem: stem, options: [], answer: na.answer, analysis: analysis };
+          if (fillKind) fillQ.fill_kind = fillKind;
+          out.push(fillQ);
         } else if (texts.length && na.answer) {
           out.push({ id: nextId++, qtype: na.answer.length > 1 ? MULTIPLE : SINGLE,
                      stem: stem, options: texts, answer: na.answer, analysis: analysis });
@@ -662,11 +707,13 @@
   }
 
   return {
-    SINGLE: SINGLE, MULTIPLE: MULTIPLE, JUDGE: JUDGE, FILL: FILL,
+    SINGLE: SINGLE, MULTIPLE: MULTIPLE, JUDGE: JUDGE, FILL: FILL, SHORT: SHORT,
     TYPE_NAMES: TYPE_NAMES, TYPE_COLORS: TYPE_COLORS, LETTERS: LETTERS,
     STORE_KEY: STORE_KEY,
     answerLetters: answerLetters, normalizeSelection: normalizeSelection,
     gradeAnswer: gradeAnswer, isSubjective: isSubjective,
+    isFillBlank: isFillBlank, isShortAnswer: isShortAnswer,
+    typeKey: typeKey, matchesType: matchesType,
     accuracy: accuracy, round1: round1,
     emptyState: emptyState, loadState: loadState, saveState: saveState,
     recordAnswer: recordAnswer, selfGrade: selfGrade, toggleFav: toggleFav,
