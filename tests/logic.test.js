@@ -153,9 +153,9 @@ const dataPath = path.join(__dirname, '..', 'data', 'banks.json');
 ok(fs.existsSync(dataPath), '数据文件存在');
 if (fs.existsSync(dataPath)) {
   const payload = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
-  eq(payload.banks.length, 5, '数据-题库数 5');
+  eq(payload.banks.length, 6, '数据-题库数 6');
   const total = payload.banks.reduce((a, b) => a + b.questions.length, 0);
-  eq(total, 1384, '数据-总题数 1384');
+  eq(total, 1498, '数据-总题数 1498');
   const ids = new Set();
   let badOpt = 0, badJudge = 0, empty = 0, dupId = 0;
   payload.banks.forEach(b => b.questions.forEach(q => {
@@ -174,10 +174,10 @@ if (fs.existsSync(dataPath)) {
   eq(badOpt, 0, '数据-选择答案不越界');
   const byType = {};
   payload.banks.forEach(b => b.questions.forEach(q => { byType[q.qtype] = (byType[q.qtype] || 0) + 1; }));
-  eq(byType.single, 742, '数据-单选 742');
+  eq(byType.single, 784, '数据-单选 784');
   eq(byType.multiple, 43, '数据-多选 43');
-  eq(byType.judge, 354, '数据-判断 354');
-  eq(byType.fill, 245, '数据-填空/简答 245');
+  eq(byType.judge, 382, '数据-判断 382');
+  eq(byType.fill, 289, '数据-填空/简答 289');
 
   const stageTest = payload.banks.find(b => b.name === '机器学习阶段测试');
   ok(stageTest && stageTest.questions.length === 145, '数据-机器学习阶段测试 145 题');
@@ -187,6 +187,16 @@ if (fs.existsSync(dataPath)) {
     eq(stageTypes.single, 95, '机器学习阶段测试-单选 95');
     eq(stageTypes.judge, 35, '机器学习阶段测试-判断 35');
     eq(stageTypes.fill, 15, '机器学习阶段测试-填空/简答 15');
+  }
+
+  const laotou = payload.banks.find(b => b.name === '老头期末模拟');
+  ok(laotou && laotou.questions.length === 114, '数据-老头期末模拟 114 题');
+  if (laotou) {
+    const laotouTypes = {};
+    laotou.questions.forEach(q => { laotouTypes[q.qtype] = (laotouTypes[q.qtype] || 0) + 1; });
+    eq(laotouTypes.single, 42, '老头期末模拟-单选 42');
+    eq(laotouTypes.judge, 28, '老头期末模拟-判断 28');
+    eq(laotouTypes.fill, 44, '老头期末模拟-填空/简答 44');
   }
 }
 

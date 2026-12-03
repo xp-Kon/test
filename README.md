@@ -32,7 +32,7 @@ index.html            入口
 styles.css            主题（色值取自桌面版 QSS 设计令牌）
 js/logic.js           纯逻辑：判分、错题本、统计、组卷、CSV/TXT 导入（无 DOM 依赖，可 Node 单测）
 js/app.js             界面渲染与交互
-data/banks.json       预生成的题库（5 个题库，1384 题）
+data/banks.json       预生成的题库（6 个题库，1498 题）
 tests/logic.test.js   逻辑层断言（93 条）
 tests/api.test.js     契约断言（21 条）
 tools/build_static_data.py   把 xlsx 题库重新生成 data/banks.json

@@ -78,10 +78,10 @@ const INLINE_HTML = inlineHtml();
   const booted = await waitFor(() => $$('.stat').length === 5, 5000);
   ok(booted, '首页渲染出 5 个统计卡');
   const statValues = $$('.stat .v').map(e => e.textContent.trim());
-  ok(statValues.includes('1384'), '首页题目总数显示 1384', statValues.join('/'));
+  ok(statValues.includes('1498'), '首页题目总数显示 1498', statValues.join('/'));
   ok(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(text('#build-time')), '代码更新时间动态显示', text('#build-time'));
-  ok(text('#nav-banks') === '5', '侧栏题库数为 5', text('#nav-banks'));
-  ok($$('.bank-card').length === 5, '首页 5 个题库卡片');
+  ok(text('#nav-banks') === '6', '侧栏题库数为 6', text('#nav-banks'));
+  ok($$('.bank-card').length === 6, '首页 6 个题库卡片');
 
   /* ---------- 2. 进入练习并开始 ---------- */
   click('[data-nav="practice"]');
@@ -256,8 +256,8 @@ const INLINE_HTML = inlineHtml();
   click('[data-nav="banks"]');
   await waitFor(() => $('.mob-card'), 2500);
   ok($$('.desk-only table.data').length === 1, '题库页保留桌面宽表');
-  ok($$('.mob-list .mob-card').length === 5, '题库页移动端 5 张卡片', $$('.mob-list .mob-card').length);
-  ok($$('.mob-kv').length === 5, '每张卡片含统计格', $$('.mob-kv').length);
+  ok($$('.mob-list .mob-card').length === 6, '题库页移动端 6 张卡片', $$('.mob-list .mob-card').length);
+  ok($$('.mob-kv').length === 6, '每张卡片含统计格', $$('.mob-kv').length);
   ok(($$('.mob-actions .btn').length >= 12), '卡片内操作按钮齐全', $$('.mob-actions .btn').length);
 
   /* ---------- 8. 考试流程 ---------- */
@@ -296,7 +296,7 @@ const INLINE_HTML = inlineHtml();
   await waitFor(() => $('.chart'), 2000);
   ok($$('.chart .bar-wrap').length === 14, '统计页近 14 天柱状图', $$('.chart .bar-wrap').length);
   const statTxt = $$('.stat .v').map(e => e.textContent.trim());
-  ok(statTxt.includes('1384'), '统计页题目总数 1384', statTxt.join('/'));
+  ok(statTxt.includes('1498'), '统计页题目总数 1498', statTxt.join('/'));
   ok($$('.dist-row').length === 5, '题型分布 5 行');
   ok($$('.mob-list .mob-card').length >= 1, '统计页按题库有移动卡片', $$('.mob-list .mob-card').length);
   ok($$('.desk-only table.data').length >= 1, '统计页保留桌面表格');
