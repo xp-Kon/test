@@ -1182,8 +1182,8 @@
       chip('browse-type', 'single', '单选 ' + counts.single, B.types.indexOf('single') >= 0) +
       chip('browse-type', 'multiple', '多选 ' + counts.multiple, B.types.indexOf('multiple') >= 0) +
       chip('browse-type', 'judge', '判断 ' + counts.judge, B.types.indexOf('judge') >= 0) +
-      chip('browse-type', 'fill', '填空 ' + counts.fill, B.types.indexOf('fill') >= 0) +
-      chip('browse-type', 'short', '简答 ' + counts.short, B.types.indexOf('short') >= 0) +
+      chip('browse-type', 'fill', '填空题 ' + counts.fill, B.types.indexOf('fill') >= 0) +
+      chip('browse-type', 'short', '简答题 ' + counts.short, B.types.indexOf('short') >= 0) +
       '<span style="width:8px"></span>' +
       chip('browse-scope', 'all', '全部', B.scope === 'all') +
       chip('browse-scope', 'wrong', '只看错题', B.scope === 'wrong') +

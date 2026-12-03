@@ -309,13 +309,20 @@ const INLINE_HTML = inlineHtml();
   ok(await waitFor(() => $('#b-swipe'), 3000), '看题页渲染单题滑动容器');
   const browseTypeLabels = $$('[data-act="browse-type"]').map(el => el.textContent.trim());
   ok(browseTypeLabels.length === 5, '看题题型筛选拆为 5 类', browseTypeLabels.join('/'));
-  ok(browseTypeLabels.some(t => /^填空 /.test(t)) && browseTypeLabels.some(t => /^简答 /.test(t)),
+  ok(browseTypeLabels.some(t => /^填空题 /.test(t)) && browseTypeLabels.some(t => /^简答题 /.test(t)),
      '看题页填空题与简答题为独立栏目', browseTypeLabels.join('/'));
   ok($$('.b-card').length === 1, '看题页一次只显示一题', $$('.b-card').length);
   const meta0 = text('.swipe-meta .num-chip');
   ok(/第 1 \/ \d+ 题/.test(meta0), '显示题号指示', meta0);
   ok($$('.b-card .opt.correct').length > 0, '选项高亮正确答案');
   ok($$('.b-card .result-line').length > 0, '显示答案行');
+  click('[data-act="browse-type"][data-key="short"]');
+  await sleep(220);
+  ok(text('.b-card .badge') === '简答题', '看题筛选简答题后显示独立题型徽标', text('.b-card .badge'));
+  ok($$('.b-card .blank-ref').length === 0, '看题页简答题参考答案不拆空');
+  ok(text('.b-card .analysis').indexOf('参考答案') === 0, '看题页简答题整段展示参考答案', text('.b-card .analysis').slice(0, 30));
+  click('[data-act="browse-type"][data-key="short"]');
+  await sleep(180);
   const stem0 = text('.b-card .stem');
   click('[data-act="browse-next"]');
   await sleep(220);
